@@ -1,0 +1,21 @@
+name: repro
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  repro:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install GNU time
+        run: sudo apt-get update && sudo apt-get install -y time
+
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: "2.8.2"
+
+      - name: Run reproduction
+        run: bash repro.sh
