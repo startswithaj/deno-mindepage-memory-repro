@@ -8,6 +8,8 @@ The age check needs npm publish dates (the `time` field), which only exist in th
 npm packument. For `drizzle-orm` the full packument is ~100MB (vs ~2MB for the abbreviated
 install manifest). Deno caches that ~100MB `registry.json` and parses it on every `deno run`.
 
+The ~100MB of compact JSON deserializes into ~800MB RSS because parsing expands text into heap structs (3–6×), keeps several copies alive at once (raw bytes + serde `Value` + typed structs), and the allocator retains that peak instead of returning it to the OS.
+
 ## Deno source (v2.8.2, commit `085be0b`)
 
 When `minimumDependencyAge` is set, `needs_full_packument` is true, so Deno requests the

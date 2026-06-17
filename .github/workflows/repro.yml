@@ -6,6 +6,17 @@ on:
 
 jobs:
   repro:
+    strategy:
+      fail-fast: false
+      matrix:
+        case:
+          - id: "1"
+            name: "issue (minimumDependencyAge on)"
+          - id: "2"
+            name: "baseline (no minimumDependencyAge)"
+          - id: "3"
+            name: "workaround (purge metadata)"
+    name: "case ${{ matrix.case.id }} - ${{ matrix.case.name }}"
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -17,5 +28,5 @@ jobs:
         with:
           deno-version: "2.8.2"
 
-      - name: Run reproduction
-        run: bash repro.sh
+      - name: Run reproduction (case ${{ matrix.case.id }})
+        run: bash repro.sh ${{ matrix.case.id }}
