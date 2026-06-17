@@ -60,12 +60,20 @@ if downloader.packument_format == NpmPackumentFormat::Full
 
 ## Run
 
+With Docker (only Docker required; pins deno 2.8.2, GNU `time`, and `curl`):
+
 ```
-bash repro.sh
+docker build -t deno-mindepage-repro .
+docker run --rm deno-mindepage-repro        # or append 1|2|3 for a single case
 ```
 
-Requires `deno`, GNU `time`, and `curl`. Or open the GitHub Actions run (deno 2.8.2,
-ubuntu-latest); the log is the report.
+Or directly on the host (requires `deno`, GNU `time`, and `curl`):
+
+```
+bash repro.sh                               # or bash repro.sh 1|2|3 for a single case
+```
+
+Or just open the GitHub Actions run (deno 2.8.2, ubuntu-latest); the log is the report.
 
 ## What the log shows
 
@@ -76,4 +84,12 @@ ubuntu-latest); the log is the report.
   1. `deno install --minimum-dependency-age=P14D` (vets versions, pins `deno.lock`) → `registry.json` ~100MB.
   2. `deno run` before purge → ~800MB (the cached full packument is reparsed).
   3. delete `registry.json` (keep package tarballs and `deno.lock`).
-  4. `deno run` → ~70MB; Deno re-fetches the ~2MB abbreviated manifest. Versions stay pinned by `deno.lock`.
+  4. `deno run` → ~70MB. With the 100MB file gone, the run resolves from the pinned `deno.lock`
+     (and cached tarballs); it re-fetches only the ~2MB abbreviated manifest if any registry
+     metadata is still needed (otherwise it fetches nothing). Versions stay pinned by `deno.lock`.
+
+I can see in `NpmRegistryDir::load_package_info` (`libs/npm_cache/lib.rs:328-334`) that the cached
+file is read and `serde_json::from_slice`'d on every run, and in `registry_info.rs:245-254` that
+whatever is cached is returned as-is — there is no branch that skips a cached *full* packument when
+the current run only needs the abbreviated one. So as long as the 100MB file exists it is reparsed
+every run, even with the setting off — which is why purging it brings RSS back to baseline.
